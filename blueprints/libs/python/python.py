@@ -87,7 +87,8 @@ if CraftCore.compiler.isMSVC():
             addLib("CRYPTO", "libcrypto")
             addLib("EXPAT", "libexpat", "libexpatd")
             addLib("FFI", "ffi")
-            addLib("LZMA", "liblzma")
+            lzmaLib = "lzma" if (CraftCore.standardDirs.craftRoot() / "lib/lzma.lib").exists() else "liblzma"
+            addLib("LZMA", lzmaLib)
             addLib("SQLITE", "sqlite3")
             addLib("SSL", "libssl")
             addLib("ZLIB", "zlib1")
