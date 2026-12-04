@@ -192,7 +192,13 @@ class SetupHelper(object):
         os.environ[key] = val
 
     @staticmethod
-    def _callVCVER(version: int, args: Optional[list] = None, native: bool = True, prerelease: bool = False) -> str:
+    def _msvcComponentArchSuffix(architecture) -> str:
+        if architecture == CraftCore.compiler.Architecture.arm64:
+            return "ARM64"
+        return "x86.x64"
+
+    @staticmethod
+    def _callVCVER(version: int, args: Optional[list] = None, native: bool = True, prerelease: bool = False, architecture=None) -> str:
         if not args:
             args = []
         vswhere = os.path.join(CraftCore.standardDirs.craftBin(), "3rdparty", "vswhere", "vswhere.exe")
@@ -207,11 +213,36 @@ class SetupHelper(object):
                 if not args:
                     if native:
                         # this fails with express versions
+                        suffix = SetupHelper._msvcComponentArchSuffix(architecture)
                         args = [
                             "-requires",
-                            "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+                            f"Microsoft.VisualStudio.Component.VC.Tools.{suffix}",
                         ]
         return SetupHelper._getOutput(command + args)[1]
+
+    @staticmethod
+    def _msvcVcvarsArch(architecture, native: bool = True, hostArchitecture=None) -> str:
+        if hostArchitecture is None:
+            hostArchitecture = CraftCore.compiler.hostArchitecture
+        if hostArchitecture == CraftCore.compiler.Architecture.arm64:
+            architectures = {
+                CraftCore.compiler.Architecture.x86_32: "x86",
+                CraftCore.compiler.Architecture.x86_64: "amd64",
+                CraftCore.compiler.Architecture.arm64: "arm64",
+            }
+        elif native:
+            architectures = {
+                CraftCore.compiler.Architecture.x86_32: "amd64_x86",
+                CraftCore.compiler.Architecture.x86_64: "amd64",
+                CraftCore.compiler.Architecture.arm64: "amd64_arm64",
+            }
+        else:
+            architectures = {
+                CraftCore.compiler.Architecture.x86_32: "x86",
+                CraftCore.compiler.Architecture.x86_64: "x86_amd64",
+                CraftCore.compiler.Architecture.arm64: "x86_arm64",
+            }
+        return architectures[architecture]
 
     @staticmethod
     def getMSVCEnv(
@@ -222,32 +253,22 @@ class SetupHelper(object):
     ) -> str:
         if not architecture:
             architecture = CraftCore.compiler.Architecture.x86_64
-        if native:
-            architectures = {
-                CraftCore.compiler.Architecture.x86_32: "amd64_x86",
-                CraftCore.compiler.Architecture.x86_64: "amd64",
-            }
-        else:
-            architectures = {
-                CraftCore.compiler.Architecture.x86_32: "x86",
-                CraftCore.compiler.Architecture.x86_64: "x86_amd64",
-            }
-
-        args = architectures[architecture]
+        args = SetupHelper._msvcVcvarsArch(architecture, native=native)
         path = ""
         # we prefer newer compiler that provide legacy toolchains
         if version:
+            suffix = SetupHelper._msvcComponentArchSuffix(architecture)
             if version == 16:
                 # todo find a more generic id
-                component = "Microsoft.VisualStudio.Component.VC.14.29.16.11.x86.x64"
+                component = f"Microsoft.VisualStudio.Component.VC.14.29.16.11.{suffix}"
             else:
                 component = "Microsoft.VisualStudio.Component.VC."
-                component += f"v{CraftCore.compiler.getMsvcPlatformToolset()}.x86.x64"
+                component += f"v{CraftCore.compiler.getMsvcPlatformToolset()}.{suffix}"
             # todo directly get the correct version
             for v in [18, 17, 16]:
-                path = SetupHelper._callVCVER(v, args=["-products", "*", "-requires", component], native=native)
+                path = SetupHelper._callVCVER(v, args=["-products", "*", "-requires", component], native=native, architecture=architecture)
                 if path:
-                    if not toolset:
+                    if not toolset and v != version:
                         toolset = str(CraftCore.compiler.getMsvcPlatformToolset() / 10)
                     break
 
@@ -255,9 +276,9 @@ class SetupHelper(object):
             args += f" -vcvars_ver={toolset}"
 
         if not path:
-            path = SetupHelper._callVCVER(version, native=native)
+            path = SetupHelper._callVCVER(version, native=native, architecture=architecture)
             if not path:
-                path = SetupHelper._callVCVER(version, native=native, prerelease=True)
+                path = SetupHelper._callVCVER(version, native=native, prerelease=True, architecture=architecture)
                 if path:
                     log("Found MSVS only in a prerelease version. I will use that.")
         if not path:

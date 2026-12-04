@@ -129,19 +129,25 @@ class BashShell(object):
                     self._environment["CXXCPP"] = self._environment["CPP"]
                     self._environment["NM"] = "dumpbin -nologo -symbols"
 
-                    windresArg = " --preprocessor-arg=".join(
-                        [
-                            "",
-                            "-nologo",
-                            "-EP",
-                            "-DRC_INVOKED",
-                            "-DWINAPI_FAMILY=WINAPI_FAMILY_DESKTOP_APP",
-                        ]
-                    )
-                    self._environment[
-                        "WINDRES"
-                    ] = f"windres --target={'pe-i386' if CraftCore.compiler.architecture == CraftCore.compiler.Architecture.x86_32 else 'pe-x86-64'} --preprocessor=cl {windresArg}"
-                    self._environment["RC"] = f"{self._environment['WINDRES']} -O COFF"
+                    if CraftCore.compiler.architecture == CraftCore.compiler.Architecture.arm64:
+                        rcWrapper = self.toNativePath(CraftCore.standardDirs.craftBin() / "windres_rc.py")
+                        pyExe = self.toNativePath(sys.executable)
+                        self._environment["WINDRES"] = f"{pyExe} {rcWrapper}"
+                        self._environment["RC"] = self._environment["WINDRES"]
+                    else:
+                        windresArg = " --preprocessor-arg=".join(
+                            [
+                                "",
+                                "-nologo",
+                                "-EP",
+                                "-DRC_INVOKED",
+                                "-DWINAPI_FAMILY=WINAPI_FAMILY_DESKTOP_APP",
+                            ]
+                        )
+                        self._environment[
+                            "WINDRES"
+                        ] = f"windres --target={'pe-i386' if CraftCore.compiler.architecture == CraftCore.compiler.Architecture.x86_32 else 'pe-x86-64'} --preprocessor=cl {windresArg}"
+                        self._environment["RC"] = f"{self._environment['WINDRES']} -O COFF"
 
                     self._environment["STRIP"] = ":"
                     self._environment["RANLIB"] = ":"

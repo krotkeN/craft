@@ -66,6 +66,8 @@ class MSBuildBuildSystem(BuildSystemBase):
             buildType = self.buildTypes[self.buildType()]
             if CraftCore.compiler.architecture == CraftCompiler.Architecture.x86_32:
                 platform = " /p:Platform=win32"
+            elif CraftCore.compiler.architecture == CraftCompiler.Architecture.arm64:
+                platform = " /p:Platform=ARM64"
             else:
                 platform = ""
             if "WINDOWSSDKVERSION" in os.environ:
