@@ -70,7 +70,12 @@ class Package(BinaryPackageBase):
                             f"VCTOOLSREDISTDIR does not exist, and likely should point to '*\\Microsoft Visual Studio\\{flavor}\\Community\\VC\\Redist\\MSVC\\xx.xx.xxxxx'."
                         )
                 if redistDir:
-                    redistDir = os.path.join(redistDir, "x86" if CraftCore.compiler.architecture == CraftCompiler.Architecture.x86_32 else "x64")
+                    archSubdir = {
+                        CraftCompiler.Architecture.x86_32: "x86",
+                        CraftCompiler.Architecture.x86_64: "x64",
+                        CraftCompiler.Architecture.arm64: "arm64",
+                    }.get(CraftCore.compiler.architecture, "x64")
+                    redistDir = os.path.join(redistDir, archSubdir)
                     files = glob.glob(
                         os.path.join(redistDir, "**/*.dll"),
                         recursive=True,

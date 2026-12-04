@@ -63,7 +63,7 @@ class PackageMSVC(MakeFilePackageBase):
         config = {
             "CCTYPE": "MSVC141" if CraftCore.compiler.isMSVC() else "GCC",
             "CRAFT_DESTDIR": self.installDir(),
-            "CRAFT_WIN64": "" if CraftCore.compiler.architecture == CraftCompiler.Architecture.x86_64 else "undef",
+            "CRAFT_WIN64": "" if CraftCore.compiler.bits == "64" else "undef",
             "PLMAKE": "nmake" if CraftCore.compiler.isMSVC() else "mingw32-make",
         }
 

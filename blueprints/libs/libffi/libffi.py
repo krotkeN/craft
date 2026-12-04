@@ -35,6 +35,8 @@ class Package(AutoToolsPackageBase):
             arch = ""
             if CraftCore.compiler.architecture == CraftCompiler.Architecture.x86_64:
                 arch = " -m64"
+            elif CraftCore.compiler.architecture == CraftCompiler.Architecture.arm64:
+                arch = " -marm64"
             self.subinfo.options.configure.args += [f"CCAS={wrapper}{arch}"]
             self.subinfo.options.configure.cflags += " -DFFI_BUILDING_DLL"
         self.subinfo.options.configure.args += [

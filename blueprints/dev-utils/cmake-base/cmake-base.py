@@ -20,8 +20,9 @@ class subinfo(info.infoclass):
         for ver in ["3.23.3", "3.26.3", "3.30.0", "3.31.9", "4.1.2", "4.1.4"]:
             majorMinorStr = ".".join(ver.split(".")[0:2])
             if CraftCore.compiler.isWindows:
-                self.targets[ver] = f"https://cmake.org/files/v{majorMinorStr}/cmake-{ver}-windows-x86_64.zip"
-                self.targetInstSrc[ver] = f"cmake-{ver}-windows-x86_64"
+                arch = "arm64" if CraftCore.compiler.hostArchitecture == CraftCore.compiler.Architecture.arm64 else "x86_64"
+                self.targets[ver] = f"https://cmake.org/files/v{majorMinorStr}/cmake-{ver}-windows-{arch}.zip"
+                self.targetInstSrc[ver] = f"cmake-{ver}-windows-{arch}"
             elif CraftCore.compiler.isMacOS:
                 self.targets[ver] = f"https://www.cmake.org/files/v{majorMinorStr}/cmake-{ver}-macos-universal.tar.gz"
                 self.targetInstSrc[ver] = f"cmake-{ver}-macos-universal"

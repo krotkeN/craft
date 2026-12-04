@@ -28,8 +28,10 @@ class Package(BinaryPackageBase):
         args = []
         appPath = CraftCore.standardDirs.craftRoot() / "dev-utils/7z"
         if CraftCore.compiler.isWindows:
-            # TODO: arm
-            appPath /= "x64/7za.exe"
+            if CraftCore.compiler.architecture == CraftCore.compiler.Architecture.arm64 and (appPath / "arm64/7za.exe").exists():
+                appPath /= "arm64/7za.exe"
+            else:
+                appPath /= "x64/7za.exe"
         else:
             appPath /= "7zz"
         if CraftCore.compiler.isMacOS and not CraftCore.compiler.isNative():

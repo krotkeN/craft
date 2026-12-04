@@ -106,7 +106,7 @@ class subinfo(info.infoclass):
         self.runtimeDependencies["virtual/base"] = None
         self.buildDependencies["dev-utils/perl"] = None
         self.runtimeDependencies["libs/zlib"] = None
-        if CraftCore.compiler.isMSVC():
+        if CraftCore.compiler.isMSVC() and CraftCore.compiler.architecture != CraftCompiler.Architecture.arm64:
             self.buildDependencies["dev-utils/nasm"] = None
 
 
@@ -138,10 +138,16 @@ class PackageCMake(CMakePackageBase):
             + self.subinfo.options.configure.staticArgs
         )
         if not CraftCore.compiler.isAndroid:
+            if CraftCore.compiler.architecture == CraftCompiler.Architecture.arm64:
+                opensslTarget = "VC-WIN64-ARM"
+            elif CraftCore.compiler.architecture == CraftCompiler.Architecture.x86_64:
+                opensslTarget = "VC-WIN64A"
+            else:
+                opensslTarget = "VC-WIN32"
             args += [
                 "-FS",
                 f"-I{OsUtils.toUnixPath(os.path.join(CraftStandardDirs.craftRoot(), 'include'))}",
-                "VC-WIN64A" if CraftCore.compiler.architecture == CraftCompiler.Architecture.x86_64 else "VC-WIN32",
+                opensslTarget,
             ]
         with utils.ScopedEnv(self.env):
             return utils.system(args)

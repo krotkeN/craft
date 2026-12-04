@@ -6,6 +6,7 @@ from pathlib import Path
 
 import info
 import utils
+from CraftCompiler import CraftCompiler
 from CraftCore import CraftCore
 from Package.AutoToolsPackageBase import AutoToolsPackageBase
 from Package.MSBuildPackageBase import MSBuildPackageBase
@@ -73,7 +74,8 @@ if CraftCore.compiler.isMSVC():
             ]
 
         def configure(self, defines=""):
-            vars = {"VCPKG_LIBRARY_LINKAGE": "dynamic", "CURRENT_INSTALLED_DIR": CraftCore.standardDirs.craftRoot(), "VCPKG_TARGET_ARCHITECTURE": "x64"}
+            targetArch = "arm64" if CraftCore.compiler.architecture == CraftCompiler.Architecture.arm64 else "x64"
+            vars = {"VCPKG_LIBRARY_LINKAGE": "dynamic", "CURRENT_INSTALLED_DIR": CraftCore.standardDirs.craftRoot(), "VCPKG_TARGET_ARCHITECTURE": targetArch}
 
             def addLib(key, libName, libNameDebug=None):
                 if not libNameDebug:
@@ -107,18 +109,19 @@ if CraftCore.compiler.isMSVC():
             self.cleanImage()
             verMinor = self.subinfo.buildTarget.split(".")[1]
             debugSuffix = "_d" if self.buildType() == "Debug" else ""
+            outArch = "arm64" if CraftCore.compiler.architecture == CraftCompiler.Architecture.arm64 else "amd64"
             for p in ["python", "pythonw", "venvlauncher", "venvwlauncher"]:
-                if not utils.copyFile(self.sourceDir() / f"PCbuild/amd64/{p}{debugSuffix}.exe", self.imageDir() / f"bin/{p}{debugSuffix}.exe"):
+                if not utils.copyFile(self.sourceDir() / f"PCbuild/{outArch}/{p}{debugSuffix}.exe", self.imageDir() / f"bin/{p}{debugSuffix}.exe"):
                     return False
                 if self.buildType() == "Debug":
                     if not utils.createShim(self.imageDir() / f"bin/{p}.exe", self.imageDir() / f"bin/{p}{debugSuffix}.exe"):
                         return False
-            if not self._globCopy(self.sourceDir() / "PCbuild/amd64/", self.imageDir() / "bin", ["*.dll"]):
+            if not self._globCopy(self.sourceDir() / f"PCbuild/{outArch}/", self.imageDir() / "bin", ["*.dll"]):
                 return False
             for p in ["python3", f"python3{verMinor}"]:
-                if not utils.copyFile(self.sourceDir() / f"PCbuild/amd64/{p}{debugSuffix}.lib", self.imageDir() / f"lib/{p}.lib"):
+                if not utils.copyFile(self.sourceDir() / f"PCbuild/{outArch}/{p}{debugSuffix}.lib", self.imageDir() / f"lib/{p}.lib"):
                     return False
-            if not self._globCopy(self.sourceDir() / "PCbuild/amd64/", self.imageDir() / "bin/DLLs", ["*.pyd"]):
+            if not self._globCopy(self.sourceDir() / f"PCbuild/{outArch}/", self.imageDir() / "bin/DLLs", ["*.pyd"]):
                 return False
             if not utils.copyDir(self.sourceDir() / "Include/", self.imageDir() / f"include/python3.{verMinor}"):
                 return False
